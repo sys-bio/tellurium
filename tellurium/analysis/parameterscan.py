@@ -123,11 +123,9 @@ class ParameterScan (object):
                 plot(result[:, 0], result[species],
                      name=species, show=False, **kwargs)
         else:
-            if len(self.color) != result.shape[1]:
-                self.color = self.colorCycle()
-            for i in range(result.shape[1] - 1):
-                plot(result[:, 0], result[:, i + 1], color=self.color[i],
-                     names=self.rr.timeCourseSelections[i + 1], show=False, **kwargs)
+            for i, species in enumerate(self.rr.timeCourseSelections[1:]):
+                plot(result[:, 0], result[species], color=[self.color[i % len(self.color)]],
+                     name=species, show=False, **kwargs)
 
         show()
 
@@ -270,7 +268,7 @@ class ParameterScan (object):
         interval = ((self.endValue - self.startValue) / (self.polyNumber - 1))
         self.rr.reset()
         fig = plt.figure()
-        ax = fig.gca(projection='3d')
+        ax = fig.add_subplot(111, projection='3d')
         if self.startValue is None:
             self.startValue = self.rr.model[self.value]
         columnNumber = self.polyNumber + 1
@@ -403,12 +401,10 @@ class ParameterScan (object):
         p.plotSurface()"""
         
         result = self._surfaceSim()
-        X = result[0]
-        Y = result[1]
-        Z = result[2]
+        X, Y, Z = np.vsplit(result, 3)
 
         fig = plt.figure()
-        ax = fig.gca(projection='3d')
+        ax = fig.add_subplot(111, projection='3d')
         if self.antialias is False:
             surf = ax.plot_surface(X, Y, Z, rstride=1, cstride=1, cmap=self.colormap,
                                    antialiased=False, linewidth=0)
@@ -491,7 +487,7 @@ class ParameterScan (object):
         count = 0
         if isinstance(self.colormap, str) is True:
             for i in range(self.polyNumber):
-                color.append(eval('matplotlib.pylab.cm.%s(%s)' % (self.colormap, count)))
+                color.append(plt.get_cmap(self.colormap)(count))
                 count += interval
         else:
             for i in range(self.polyNumber):
@@ -578,7 +574,7 @@ class ParameterScan2D (object):
                         if item not in mdl.getFloatingSpeciesIds() and item not in mdl.getBoundarySpeciesIds():
                             if item.lower() != 'time':
                                 raise ValueError('"{0}" is not a valid species in loaded model'.format(item))
-                    result = self.rr.simulate(self.startTime, self.endTime, self.numberOfPoints, self.selection)
+                    result = self.rr.simulate(self.start, self.end, self.points, self.selection)
                 output.append(result)
         
         return np.array(output)
@@ -604,14 +600,16 @@ class ParameterScan2D (object):
 
         for i, k1 in enumerate(self.p1Range):
             for j, k2 in enumerate(self.p2Range):
+                # the runs are stored in one list, row by row
+                run = i*len(self.p2Range) + j
                 columns = result.shape[2]
                 legendItems = self.rr.timeCourseSelections[1:]
                 if columns-1 != len(legendItems):
                     raise Exception('Legend list must match result array')
                 for c in range(columns-1):
                     axarr[i, j].plot(
-                        result[i+j,:,0],
-                        result[i+j,:,c+1],
+                        result[run,:,0],
+                        result[run,:,c+1],
                         linewidth=self.width,
                         label=legendItems[c])
                 if (self.legend):
@@ -666,14 +664,16 @@ class ParameterScan2D (object):
     
         for i, k1 in enumerate(self.p1Range):
             for j, k2 in enumerate(self.p2Range):
+                # the runs are stored in one list, row by row
+                run = i*len(self.p2Range) + j
                 columns = result.shape[2]
                 legendItems = self.rr.timeCourseSelections[1:]
                 if columns-1 != len(legendItems):
                     raise Exception('Legend list must match result array')
                 for c in range(columns-1):
                     axarr[i, j].plot(
-                        result[i+j,:,0],
-                        result[i+j,:,c+1],
+                        result[run,:,0],
+                        result[run,:,c+1],
                         linewidth=2,
                         label=legendItems[c])
     
@@ -746,15 +746,13 @@ class SteadyStateScan (object):
         for i in range(len(self.selection) + 1):
             a.append(0.)
         result = np.array(a)
-        start = self.startValue
         for i in range(self.numberOfPoints):
             self.rr.reset()
-            start += interval
-            self.rr.model[self.value] = start
+            self.rr.model[self.value] = self.startValue + i*interval
             self.rr.steadyState()
             b = [self.rr.model[self.value]]
-            for i in range(len(self.selection)):
-                b.append(self.rr.model[self.selection[i]])
+            for species in self.selection:
+                b.append(self.rr.model[species])
             result = np.vstack((result, b))
         result = np.delete(result, 0, 0)
         return result
@@ -780,10 +778,9 @@ class SteadyStateScan (object):
         if self.color is None:
             plot(result[:, 0], result[:, 1:], names=self.selection, show=False, **kwargs)
         else:
-            if len(self.color) != result.shape[1]:
-                self.color = self.colorCycle()
-            for i in range(result.shape[1] - 1):
-                plot(result[:, 0], result[:, i], name=self.selection[i], color=self.color[i], show=False, **kwargs)
+            for i, species in enumerate(self.selection):
+                plot(result[:, 0], result[:, i + 1], name=species,
+                     color=[self.color[i % len(self.color)]], show=False, **kwargs)
         show()
 
 
