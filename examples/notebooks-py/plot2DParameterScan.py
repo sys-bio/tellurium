@@ -5,7 +5,6 @@
 
 #!!! DO NOT CHANGE !!! THIS FILE WAS CREATED AUTOMATICALLY FROM NOTEBOOKS !!! CHANGES WILL BE OVERWRITTEN !!! CHANGE CORRESPONDING NOTEBOOK FILE !!!
 import tellurium as te
-from tellurium.analysis.parameterscan import plot2DParameterScan
 
 # model definitions
 r = te.loada("""
@@ -19,10 +18,11 @@ s = r.simulate(0, 20, 41)
 r.plot(s)
 
 import numpy as np
-plot2DParameterScan(r,
-                    p1='Vmax', p1Range=np.linspace(1, 10, num=5),
-                    p2='Vmax', p2Range=np.linspace(0.1, 1.0, num=5),
-                    start=0, end=50, points=101)
+p = te.ParameterScan2D(r,
+                       p1='Vmax', p1Range=np.linspace(1, 10, num=5),
+                       p2='Vmax', p2Range=np.linspace(0.1, 1.0, num=5),
+                       start=0, end=50, points=101)
+p.plot2DParameterScan()
 
 
 # In[2]:
